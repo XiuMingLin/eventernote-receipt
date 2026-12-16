@@ -1,12 +1,17 @@
 function render(a, data, id, year) {
-  const city = data.map((r) => r.city || "—"),
-    places = [...new Set(data.map((r) => r.city).filter(Boolean))],
+  const city = data.map((r) => cityName(r.city) || "—"),
+    places = [...new Set(city.filter((v) => v !== "—"))],
     days = new Set(data.map((r) => r.d)).size,
     N = data.length;
   const fonts = {
     mb: "bold #px Consolas,monospace",
     mr: "#px Consolas,monospace",
-    cn: 'bold #px "Microsoft YaHei",sans-serif',
+    cn:
+      lang === "ja"
+        ? 'bold #px "Yu Gothic",sans-serif'
+        : lang === "en"
+          ? "bold #px Arial,sans-serif"
+          : 'bold #px "Microsoft YaHei",sans-serif',
     jb: 'bold #px "BIZ UDGothic","Yu Gothic",monospace',
     jr: '#px "BIZ UDGothic","Yu Gothic",monospace',
   };
@@ -91,22 +96,22 @@ function render(a, data, id, year) {
   c.lineWidth = 2;
   c.strokeRect(-99, -63, 198, 126);
   t(year, 0, 1, 78, "mb", "center", red);
-  t("全 " + N + " 场", 0, 48, 35, "cn", "center", red, 182);
+  t(tr("stamp", N), 0, 48, 35, "cn", "center", red, 182);
   c.restore();
-  t("年度观演小票", L, 436, 53, "cn");
-  t("@" + id, R, 437, 50, "mr", "right", ink, 780);
+  t(tr("receipt"), L, 436, lang === "en" ? 40 : 53, "cn", "left", ink, 450);
+  t("@" + id, R, 437, 50, "mr", "right", ink, 690);
   rule(480, 5);
   rule(492, 3);
-  t("日期", L, 558, 36, "cn");
-  t("演出名称  /  会场", 324, 558, 36, "cn");
-  t("城市", R, 558, 36, "cn", "right");
+  t(tr("date"), L, 558, 36, "cn");
+  t(tr("event"), 324, 558, 36, "cn");
+  t(tr("city").toUpperCase(), R, 558, 36, "cn", "right");
   rule(588, 3, 26);
   rows.forEach(({ d, lines, v, time, y }, i) => {
     t(d, L, y, 54);
     t(time, L, y + 49, 40, "mr", "left", grey);
-    t(city[i], R, y, 39, "cn", "right", ink, 138);
+    t(city[i], R, y, 39, "cn", "right", ink, lang === "en" ? 218 : 138);
     for (let [j, s] of lines.entries()) {
-      t(s, 324, y + j * 50, 46, "jb", "left", ink, 831);
+      t(s, 324, y + j * 50, 46, "jb", "left", ink, lang === "en" ? 744 : 831);
     }
     t(v, 324, y + 49 + (lines.length - 1) * 50, 38, "jr", "left", grey, 855);
     t(String(i + 1).padStart(2, "0"), R, y + 49, 34, "mr", "right", grey);
@@ -115,16 +120,16 @@ function render(a, data, id, year) {
   y -= 45;
   rule(y, 5);
   rule(y + 12, 3);
-  t("合计  TOTAL", L, y + 110, 64, "cn");
-  t(N + " 场", R, y + 118, 94, "cn", "right");
-  t("观演天数", L, y + 198, 43, "cn");
-  t(days + " 天", R, y + 198, 45, "cn", "right");
-  t(city.includes("—") ? "已识别城市" : "到访城市", L, y + 267, 43, "cn");
-  t(places.length + " 座", R, y + 267, 45, "cn", "right");
+  t(tr("total"), L, y + 110, 64, "cn");
+  t(tr("shows", N), R, y + 118, 94, "cn", "right");
+  t(tr("days"), L, y + 198, 43, "cn");
+  t(tr("dayCount", days), R, y + 198, 45, "cn", "right");
+  t(city.includes("—") ? tr("known") : tr("cities"), L, y + 267, 43, "cn");
+  t(tr("cityCount", places.length), R, y + 267, 45, "cn", "right");
   rule(y + 309, 3, 24);
   t(
     places.length > 11
-      ? places.slice(0, 10).join(" / ") + " 等"
+      ? places.slice(0, 10).join(" / ") + " …"
       : places.join("  /  ") || "—",
     720,
     y + 385,
@@ -163,5 +168,9 @@ function render(a, data, id, year) {
   );
   t("* * *   SEE YOU NEXT LIVE   * * *", 720, y + 695, 48, "mb", "center");
 
-  return N + " 场 · " + days + " 天 · " + places.length + " 座城市";
+  return [
+    tr("shows", N),
+    tr("dayCount", days),
+    tr("cityStats", places.length),
+  ].join(" · ");
 }

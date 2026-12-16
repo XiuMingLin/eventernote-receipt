@@ -13,3 +13,8 @@
 ## 部署
 
 将仓库 main 分支根目录发布到 GitHub Pages 即可，无需构建或 API 密钥。index.html 提供界面，app.js 负责读取和筛选，render.js 用 Canvas 排版。非 Eventernote 官方项目。
+
+## 语言 / 言語 / Languages
+
+中文、日本語、English。界面和导出图片跟随语言选择，演出名及会场名保留原文。浏览器仅在本地保存语言偏好。
+

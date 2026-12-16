@@ -229,12 +229,69 @@
         padding: 11px;
       }
     }
+    header nav {
+      display: flex;
+      gap: 3px;
+      border: 1px solid #a2b3a7;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    header nav button {
+      color: #194c40;
+      background: transparent;
+      font: 600 14px system-ui;
+      white-space: nowrap;
+      padding: 7px 10px;
+    }
+    header nav button[aria-pressed="true"],
+    header nav button:hover {
+      color: white;
+      background: #194c40;
+    }
+    html:lang(ja) h1 {
+      font-size: clamp(24px, min(4.3vw, 52px), 52px);
+    }
+    html:lang(en) h1 {
+      font-size: clamp(32px, 4.2vw, 56px);
+    }
+    .bar button {
+      flex: none;
+      white-space: nowrap;
+    }
+    .row input[type="text"] {
+      width: 109px;
+    }
+    @media (max-width: 780px) {
+      html:lang(ja) h1 {
+        font-size: min(9vw, 48px);
+      }
+      html:lang(en) h1 {
+        font-size: min(10vw, 48px);
+      }
+      .bar button {
+        padding: 10px;
+        font-size: 13px;
+      }
+      header b {
+        max-width: 15vw;
+      }
+      .bar {
+        font-size: 13px;
+      }
+    }
   </style>
   <main>
     <article>
-      <header><b></b> LIVE RECEIPT &nbsp; / &nbsp; VOL. 01</header>
-      <h1>年度观演小票<span>.</span></h1>
-      <p>把这一年去过的现场，印在一张小票上。</p>
+      <header>
+        <b></b>
+        <nav aria-label="Language">
+          <button lang="zh" data-lang="zh">中文</button
+          ><button lang="ja" data-lang="ja">日本語</button
+          ><button lang="en" data-lang="en">English</button>
+        </nav>
+      </header>
+      <h1><strong data-t="title"></strong><span>.</span></h1>
+      <p data-t="tag">把这一年去过的现场，印在一张小票上。</p>
       <form id="form">
         <label
           >Eventernote ID<input
@@ -243,40 +300,41 @@
             required
             autocomplete="off"
             autocapitalize="none" /></label
-        ><label>观演年份<select id="year"></select></label
-        ><button id="go">生成我的小票　→</button>
+        ><label
+          ><span data-t="year">观演年份</span
+          ><select id="year"></select></label
+        ><button data-t="go" id="go">生成我的小票　→</button>
       </form>
       <small
-        >仅查询公开记录。ID 和年份会通过
-        <a href="https://jina.ai/reader/" target="_blank" rel="noreferrer"
+        ><span data-t="privacy"></span
+        ><a href="https://jina.ai/reader/" target="_blank" rel="noreferrer"
           >Jina Reader</a
-        >
-        发送到
-        Eventernote，图片在浏览器内生成。仅统计日本时间今天及以前的活动。</small
-      >
+        ><span data-t="privacyEnd"></span
+      ></small>
       <div role="status" id="msg"></div>
       <section hidden id="tools">
-        <label><input type="checkbox" id="anon" /> 在小票上隐藏账号</label>
+        <label
+          ><input type="checkbox" id="anon" /> <span data-t="hide"></span
+        ></label>
         <details>
-          <summary>选择场次与修改城市</summary>
-          <small
+          <summary data-t="edit">选择场次与修改城市</summary>
+          <small data-t="note"
             >取消勾选可排除活动。未识别的城市可手动填写，留空不计入城市数。</small
           >
           <div id="rows"></div>
         </details>
       </section>
-      <footer>
-        <span>SEE YOU NEXT LIVE ✳</span><span>LIVE RECEIPT</span></footer>
+      <footer><span>SEE YOU NEXT LIVE ✳</span><span>LIVE RECEIPT</span></footer>
     </article>
     <aside id="preview">
       <div class="bar">
         <span id="stats">样票 / SAMPLE</span
-        ><button id="save" hidden>下载 PNG ↓</button>
+        ><button data-t="save" id="save" hidden>下载 PNG ↓</button>
       </div>
       <div id="paper"><canvas id="ticket" aria-label="小票预览"></canvas></div>
     </aside>
   </main>
-  <script src="render.js"></script>
-  <script src="app.js"></script>
+  <script src="i18n.js?v=2"></script>
+  <script src="render.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </html>
-

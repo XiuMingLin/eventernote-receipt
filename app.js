@@ -81,12 +81,15 @@ const sample = [
     "香港",
   ],
 ];
-render(
-  $("ticket"),
-  sample.map(([d, time, title, v, city]) => ({ d, time, title, v, city })),
-  "sample",
-  current,
-);
+function showSample() {
+  $("stats").textContent = tr("sample");
+  render(
+    $("ticket"),
+    sample.map(([d, time, title, v, city]) => ({ d, time, title, v, city })),
+    "sample",
+    current,
+  );
+}
 let data = [],
   user = "",
   year = "";
@@ -95,7 +98,7 @@ function refresh() {
   $("paper").hidden = $("save").hidden = !list.length;
   $("stats").textContent = list.length
     ? render($("ticket"), list, $("anon").checked ? "anonymous" : user, year)
-    : "请至少选择一场";
+    : tr("one");
 }
 $("anon").onchange = refresh;
 function editor() {
@@ -107,19 +110,21 @@ function editor() {
       city = document.createElement("input");
     div.className = "row";
     check.type = "checkbox";
-    check.checked = true;
-    check.ariaLabel = "计入 " + r.title;
+    check.checked = r.checked;
+    check.ariaLabel = tr("include") + " " + r.title;
     check.onchange = () => {
       r.checked = check.checked;
       refresh();
     };
     label.textContent = r.d + " " + r.title;
-    city.value = r.city;
-    city.placeholder = "城市";
+    city.type = "text";
+    city.value = cityName(r.city);
+    city.placeholder = tr("city");
     city.maxLength = 15;
-    city.ariaLabel = r.v + " 城市";
+    city.ariaLabel = r.v + " " + tr("city");
     city.oninput = () => {
       r.city = city.value.trim();
+      if (!message[0] || message[0] === "missing") updateMissing();
       refresh();
     };
     div.append(check, label, city);
@@ -137,14 +142,14 @@ $("form").onsubmit = async (e) => {
       /^(?:https?:\/\/)?(?:www\.)?eventernote\.com\/users\/([^/?#]+)/i,
     )?.[1] || input.replace(/^@/, "");
   if (!/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,79}$/u.test(id))
-    return ($("msg").textContent = "请填写有效的 Eventernote ID 或主页链接。");
+    return notify("badID");
   const y = $("year").value;
   $("go").disabled = true;
   try {
     let map = new Map(),
       total;
     for (let page = 1; page <= 100; page++) {
-      $("msg").textContent = "读取 " + y + " 年第 " + page + " 页…";
+      notify("loading", y, page);
       const url =
         "https://r.jina.ai/https://www.eventernote.com/users/" +
         encodeURIComponent(id) +
@@ -156,12 +161,7 @@ $("form").onsubmit = async (e) => {
         credentials: "omit",
         signal: AbortSignal.timeout(35000),
       });
-      if (!res.ok)
-        throw Error(
-          res.status === 429
-            ? "读取服务繁忙，请稍后重试。"
-            : "读取失败，请确认账号公开且 ID 正确。",
-        );
+      if (!res.ok) throw issue(res.status === 429 ? "busy" : "failed");
       const md = await res.text();
       if (page === 1)
         total = Number(
@@ -173,42 +173,87 @@ $("form").onsubmit = async (e) => {
       for (const r of parse(md, y)) map.set(r.key, r);
       if (map.size >= total || (!total && !md.includes("page=" + (page + 1))))
         break;
-      if (before === map.size || page === 100)
-        throw Error("活动列表不完整，请稍后再试。");
+      if (before === map.size || page === 100) throw issue("partial");
       await new Promise((done) => setTimeout(done, 1200));
     }
-    if (total && map.size !== total)
-      throw Error("只读到 " + map.size + " / " + total + " 场，请稍后重试。");
+    if (total && map.size !== total) throw issue("count", map.size, total);
     const list = [...map.values()]
       .filter((r) => r.date <= today)
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    if (!list.length)
-      throw Error("未找到该年已到日期的公开活动，请核对 ID 和年份。");
+    if (!list.length) throw issue("empty");
     user = id;
     year = y;
     data = list;
     editor();
-    const missing = data.filter((r) => !r.city).length;
-    $("msg").textContent = missing
-      ? missing + " 场未识别城市，可在下方补充。"
-      : "";
+    updateMissing();
     if (innerWidth <= 780) $("preview").scrollIntoView({ behavior: "smooth" });
   } catch (err) {
-    $("msg").textContent =
-      (err.name === "TypeError" || err.name === "TimeoutError"
-        ? "网络连接失败或读取超时，请稍后重试。"
-        : err.message) + (data.length ? " 仍显示上次结果。" : "");
+    notify(...(err.i18n || ["network"]));
   } finally {
     $("go").disabled = false;
   }
 };
 $("save").onclick = () => {
   $("ticket").toBlob((blob) => {
-    if (!blob) return ($("msg").textContent = "图片过长，请分批勾选导出。");
+    if (!blob) return notify("long");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Live-Receipt-" + year + ".png";
+    a.download = "Live-Receipt-" + year + "-" + lang + ".png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }, "image/png");
 };
+
+let message = [];
+function issue(...i18n) {
+  return Object.assign(new Error(i18n[0]), { i18n });
+}
+function notify(...args) {
+  message = args;
+  const key = args[0];
+  $("msg").textContent = key
+    ? tr(...args) +
+      (data.length &&
+      [
+        "busy",
+        "network",
+        "failed",
+        "empty",
+        "partial",
+        "count",
+        "badID",
+      ].includes(key)
+        ? tr("last")
+        : "")
+    : "";
+}
+function updateMissing() {
+  const n = data.filter((r) => !r.city).length;
+  if (n) notify("missing", n);
+  else notify();
+}
+function localize() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+  document.title = "Live Receipt · " + tr("title");
+  for (const el of document.querySelectorAll("[data-t]"))
+    el.textContent = tr(el.dataset.t);
+  for (const btn of document.querySelectorAll("[data-lang]"))
+    btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
+  $("uid").placeholder = tr("hint");
+  $("ticket").setAttribute("aria-label", tr("preview"));
+  notify(...message);
+  if (data.length) {
+    let pos = $("rows").scrollTop;
+    editor();
+    $("rows").scrollTop = pos;
+  } else showSample();
+}
+for (const btn of document.querySelectorAll("[data-lang]"))
+  btn.onclick = () => {
+    lang = btn.dataset.lang;
+    try {
+      localStorage.setItem("receipt-language", lang);
+    } catch {}
+    localize();
+  };
+localize();
