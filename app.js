@@ -5,8 +5,10 @@ for (let y = current; y >= 1980; y--) $("year").add(new Option(y, y));
 const venues = {
   东京: [8619, 6, 26299, 44, 7880, 11572, 2205, 3],
   大阪: [270, 3889],
-  名古屋: [26227],
-  香港: [9090, 9093],
+  名古屋: [26227, 8],
+  前桥: [13559],
+  常陆那珂: [2018],
+  香港: [9090, 9093, 19676],
   横滨: [11340, 13671],
   西宫: [54],
   神户: [232],
@@ -37,37 +39,53 @@ function guess(key, v) {
     if (re.test(v)) return name;
   return "";
 }
-function parse(md, year) {
+// Keep remote markup inert. Only text and numeric IDs leave this template.
+function parse(html, year) {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const root = template.content;
+  const title = root.querySelector("title")?.textContent ?? "";
+  const count = title.match(/参加イベント一覧\s*[（(]([\d,]+)[)）]/)?.[1];
+  if (!count) throw issue("format");
+  const total = Number(count.replaceAll(",", ""));
   const events = [];
-  const blocks = md
-    .replace(/\r/g, "")
-    .split(/^\s*(?:[*+-]\s+)?(\d{4}-\d\d-\d\d)\s*\([日月火水木金土]\)/m);
-  for (let i = 1; i < blocks.length; i += 2) {
-    const date = blocks[i],
-      body = blocks[i + 1];
-    const title = body.match(
-      /\[([^\n]*?)\]\(https?:\/\/(?:www\.)?eventernote\.com\/events\/(\d+)\)/,
-    );
-    if (!title) continue;
-    const venue = body.match(
-      /会場[:：]\s*\[(.*?)\]\(https?:\/\/(?:www\.)?eventernote\.com\/places\/(\d+)\)/,
-    );
+  for (const item of root.querySelectorAll(".gb_event_list > ul > li")) {
+    const event = item.querySelector(".event h4 a");
+    const key = event?.getAttribute("href")?.match(/\/events\/(\d+)/)?.[1];
+    const date = item
+      .querySelector(".date p")
+      ?.textContent.match(/\d{4}-\d\d-\d\d/)?.[0];
+    if (!key || !date?.startsWith(year + "-")) throw issue("partial");
+    const venue = item.querySelector(".place a");
     const v =
-      venue?.[1].replace(/^!_/, "").replace(" (サーキットイベント等)", "") ||
-      "—";
+      venue?.textContent
+        .trim()
+        .replace(/^!_/, "")
+        .replace(" (サーキットイベント等)", "") || "—";
+    const time =
+      Array.from(item.querySelectorAll(".place"), (p) => p.textContent)
+        .join(" ")
+        .match(/開演\s*(\d{1,2}:\d\d)/)?.[1]
+        ?.padStart(5, "0") || "--:--";
     events.push({
-      key: title[2],
+      key,
       date,
       d: date.slice(5).replace("-", "."),
-      time:
-        body.match(/開演\s*(\d{1,2}:\d\d)/)?.[1].padStart(5, "0") || "--:--",
-      title: title[1].replace(/\\([\[\]*_])/g, "$1"),
+      time,
+      title: event.textContent.trim(),
       v,
-      city: guess(venue?.[2], v),
+      city: guess(
+        venue?.getAttribute("href")?.match(/\/places\/(\d+)/)?.[1],
+        v,
+      ),
       checked: true,
     });
   }
-  return events.filter((r) => r.date.startsWith(year + "-"));
+  return {
+    total,
+    events,
+    hasNext: !!root.querySelector(".pagination .next a"),
+  };
 }
 const sample = [
   ["01.18", "19:00", "Winter Echo Tour / DAY 1", "Zepp Osaka Bayside", "大阪"],
@@ -159,20 +177,16 @@ $("form").onsubmit = async (e) => {
         page;
       const res = await fetch(url, {
         credentials: "omit",
+        headers: { "X-Return-Format": "html", "X-No-Cache": "true" },
         signal: AbortSignal.timeout(35000),
       });
       if (!res.ok) throw issue(res.status === 429 ? "busy" : "failed");
-      const md = await res.text();
-      if (page === 1)
-        total = Number(
-          md
-            .match(/参加イベント一覧\s*[（(]([\d,]+)[)）]/)?.[1]
-            ?.replaceAll(",", ""),
-        );
+      const result = parse(await res.text(), y);
+      if (page === 1) total = result.total;
+      if (total !== result.total) throw issue("partial");
       const before = map.size;
-      for (const r of parse(md, y)) map.set(r.key, r);
-      if (map.size >= total || (!total && !md.includes("page=" + (page + 1))))
-        break;
+      for (const r of result.events) map.set(r.key, r);
+      if (map.size >= total || !result.hasNext) break;
       if (before === map.size || page === 100) throw issue("partial");
       await new Promise((done) => setTimeout(done, 1200));
     }

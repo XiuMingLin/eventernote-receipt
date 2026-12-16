@@ -70,6 +70,11 @@ const messages = {
     "混み合っています。しばらくしてから再度お試しください。",
     "The service is busy. Try again later.",
   ],
+  format: [
+    "读取服务没有返回完整的活动页，请稍后重试。",
+    "イベントページを取得できませんでした。後ほど再度お試しください。",
+    "The reader did not return the full event page. Try again later.",
+  ],
   failed: [
     "读取失败，请确认账号公开且 ID 正确。",
     "取得できませんでした。ID と公開設定をご確認ください。",
@@ -141,6 +146,8 @@ function tr(key, ...args) {
   );
 }
 const cities = [
+  ["前桥", "前橋", "Maebashi"],
+  ["常陆那珂", "ひたちなか", "Hitachinaka"],
   ["东京", "東京", "Tokyo"],
   ["大阪", "大阪", "Osaka"],
   ["名古屋", "名古屋", "Nagoya"],
