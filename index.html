@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="referrer" content="no-referrer" /><title>
+    Live Receipt · 年度观演小票
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #faf7ee;
+      color: #183e34;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+    }
+    article {
+      width: min(82%, 490px);
+      margin: auto;
+      padding: 56px 0;
+    }
+    header,
+    footer,
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header,
+    footer {
+      font: bold 14px monospace;
+      letter-spacing: 1px;
+    }
+    header b {
+      background: repeating-linear-gradient(
+        90deg,
+        currentColor 0 3px,
+        transparent 3px 5px,
+        currentColor 5px 6px,
+        transparent 6px 10px
+      );
+      width: 82px;
+      height: 25px;
+    }
+    h1 {
+      font-size: clamp(38px, 4.7vw, 64px);
+      letter-spacing: -0.05em;
+      line-height: 1.13;
+      margin: 52px 0 12px;
+    }
+    h1 span {
+      color: #c34728;
+    }
+    p {
+      line-height: 1.7;
+      color: #56665f;
+      margin: 0 0 36px;
+    }
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 108px;
+      gap: 16px;
+    }
+    label,
+    summary {
+      font-size: 14px;
+      font-weight: bold;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      font-size: 16px;
+      padding: 14px;
+      border: 1px solid #bdc7bd;
+      border-radius: 8px;
+      background: #fffdf7;
+      color: inherit;
+      width: 100%;
+    }
+    input,
+    select {
+      margin-top: 8px;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      background: #194c40;
+      color: white;
+      font-weight: bold;
+      border: 0;
+    }
+    button:hover {
+      background: #246755;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    form button {
+      grid-column: 1/-1;
+    }
+    small {
+      display: block;
+      color: #65716a;
+      line-height: 1.7;
+      margin: 13px 0;
+    }
+    a {
+      color: inherit;
+    }
+    footer {
+      margin-top: 35px;
+      padding-top: 20px;
+      border-top: 1px dashed #94a39b;
+      font-size: 12px;
+    }
+    aside {
+      background: #304943;
+      padding: 36px 4vw;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .bar {
+      width: min(100%, 520px);
+      color: #fff7e5;
+      font: bold 14px monospace;
+    }
+    .bar button {
+      background: #ffda80;
+      color: #21352d;
+      width: auto;
+      padding: 11px 19px;
+      font-size: 14px;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+    }
+    #paper {
+      width: min(100%, 520px);
+      max-height: 80vh;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #a1b6aa transparent;
+    }
+    #msg {
+      color: #ac371d;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    details {
+      margin-top: 18px;
+    }
+    #rows {
+      max-height: 330px;
+      overflow: auto;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px dashed #b5bfb7;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .row input {
+      width: 82px;
+      flex: none;
+      padding: 6px;
+      margin: 0;
+    }
+    .row input[type="checkbox"] {
+      width: 18px;
+      accent-color: #194c40;
+    }
+    .row span {
+      flex: 1;
+    }
+    #anon {
+      width: auto;
+      accent-color: #194c40;
+    }
+    @media (max-width: 780px) {
+      main {
+        display: block;
+      }
+      article {
+        width: 88%;
+        padding: 30px 0;
+      }
+      h1 {
+        margin-top: 30px;
+      }
+      p {
+        margin-bottom: 22px;
+        font-size: 14px;
+      }
+      aside {
+        padding: 24px 4vw;
+      }
+      #paper {
+        max-height: none;
+      }
+      footer {
+        margin-top: 23px;
+      }
+      form {
+        gap: 10px;
+        grid-template-columns: minmax(0, 1fr) 94px;
+      }
+      input,
+      select {
+        padding: 11px;
+      }
+    }
+  </style>
+  <main>
+    <article>
+      <header><b></b> LIVE RECEIPT &nbsp; / &nbsp; VOL. 01</header>
+      <h1>年度观演小票<span>.</span></h1>
+      <p>把这一年去过的现场，印在一张小票上。</p>
+      <form id="form">
+        <label
+          >Eventernote ID<input
+            id="uid"
+            placeholder="输入 ID 或粘贴主页链接"
+            required
+            autocomplete="off"
+            autocapitalize="none" /></label
+        ><label>观演年份<select id="year"></select></label
+        ><button id="go">生成我的小票　→</button>
+      </form>
+      <small
+        >仅查询公开记录。ID 和年份会通过
+        <a href="https://jina.ai/reader/" target="_blank" rel="noreferrer"
+          >Jina Reader</a
+        >
+        发送到
+        Eventernote，图片在浏览器内生成。仅统计日本时间今天及以前的活动。</small
+      >
+      <div role="status" id="msg"></div>
+      <section hidden id="tools">
+        <label><input type="checkbox" id="anon" /> 在小票上隐藏账号</label>
+        <details>
+          <summary>选择场次与修改城市</summary>
+          <small
+            >取消勾选可排除活动。未识别的城市可手动填写，留空不计入城市数。</small
+          >
+          <div id="rows"></div>
+        </details>
+      </section>
+      <footer>
+        <span>SEE YOU NEXT LIVE ✳</span
+        ><a href="https://github.com/XiuMingLin/eventernote-receipt"
+          >GitHub ↗</a
+        >
+      </footer>
+    </article>
+    <aside id="preview">
+      <div class="bar">
+        <span id="stats">样票 / SAMPLE</span
+        ><button id="save" hidden>下载 PNG ↓</button>
+      </div>
+      <div id="paper"><canvas id="ticket" aria-label="小票预览"></canvas></div>
+    </aside>
+  </main>
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</html>
