@@ -3,7 +3,7 @@ const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 const current = Number(today.slice(0, 4));
 for (let y = current; y >= 1980; y--) $("year").add(new Option(y, y));
 const venues = {
-  东京: [8619, 6, 26299, 44, 7880, 11572, 2205, 3],
+  东京: [8619, 6, 26299, 44, 7880, 11572, 2205, 3, 46],
   大阪: [270, 3889],
   名古屋: [26227, 8],
   前桥: [13559],
@@ -13,6 +13,12 @@ const venues = {
   西宫: [54],
   神户: [232],
   调布: [8574],
+  所泽: [38],
+  立川: [12020],
+  台北: [19072, 4714, 6878],
+  柏市: [1377],
+  船桥: [18839],
+  千叶: [41],
 };
 function guess(key, v) {
   for (const [name, ids] of Object.entries(venues))
@@ -108,6 +114,7 @@ function showSample() {
     current,
   );
 }
+let discrepancy = null;
 let data = [],
   user = "",
   year = "";
@@ -166,35 +173,56 @@ $("form").onsubmit = async (e) => {
   try {
     let map = new Map(),
       total;
-    for (let page = 1; page <= 100; page++) {
-      notify("loading", y, page);
-      const url =
-        "https://r.jina.ai/https://www.eventernote.com/users/" +
-        encodeURIComponent(id) +
-        "/events?year=" +
-        y +
-        "&sort=event_date&order=DESC&page=" +
-        page;
-      const res = await fetch(url, {
-        credentials: "omit",
-        headers: { "X-Return-Format": "html", "X-No-Cache": "true" },
-        signal: AbortSignal.timeout(35000),
-      });
-      if (!res.ok) throw issue(res.status === 429 ? "busy" : "failed");
-      const result = parse(await res.text(), y);
-      if (page === 1) total = result.total;
-      if (total !== result.total) throw issue("partial");
-      const before = map.size;
-      for (const r of result.events) map.set(r.key, r);
-      if (map.size >= total || !result.hasNext) break;
-      if (before === map.size || page === 100) throw issue("partial");
-      await new Promise((done) => setTimeout(done, 1200));
+    async function collect(order) {
+      let seenRows = 0;
+      for (let page = 1; page <= 100; page++) {
+        notify(order === "ASC" ? "checking" : "loading", y, page);
+        const url =
+          "https://r.jina.ai/https://www.eventernote.com/users/" +
+          encodeURIComponent(id) +
+          "/events?year=" +
+          y +
+          "&sort=event_date&order=" +
+          order +
+          "&page=" +
+          page;
+        const res = await fetch(url, {
+          credentials: "omit",
+          headers: { "X-Return-Format": "html", "X-No-Cache": "true" },
+          signal: AbortSignal.timeout(35000),
+        });
+        if (!res.ok) throw issue(res.status === 429 ? "busy" : "failed");
+        const result = parse(await res.text(), y);
+        if (total === undefined) total = result.total;
+        if (total !== result.total) throw issue("partial");
+        seenRows += result.events.length;
+        for (const row of result.events) map.set(row.key, row);
+        if (map.size === total) return;
+        if (!result.hasNext) {
+          if (seenRows !== total) throw issue("count", seenRows, total);
+          return;
+        }
+        if (!result.events.length || page === 100) throw issue("partial");
+        await new Promise((done) => setTimeout(done, 1400));
+      }
     }
-    if (total && map.size !== total) throw issue("count", map.size, total);
+    await collect("DESC");
+    // Some lists repeat IDs. Try the opposite order only after reading all rows.
+    if (map.size < total) {
+      try {
+        await new Promise((done) => setTimeout(done, 1400));
+        await collect("ASC");
+      } catch (err) {
+        // The first pass is still usable. Disclose any count mismatch below.
+        if (!map.size) throw err;
+      }
+    }
+    if (map.size > total) throw issue("partial");
     const list = [...map.values()]
       .filter((r) => r.date <= today)
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     if (!list.length) throw issue("empty");
+    discrepancy = map.size === total ? null : [total, map.size];
     user = id;
     year = y;
     data = list;
@@ -240,6 +268,9 @@ function notify(...args) {
         ? tr("last")
         : "")
     : "";
+  if (discrepancy && (!key || key === "missing"))
+    $("msg").textContent =
+      tr("duplicates", ...discrepancy) + " " + $("msg").textContent;
 }
 function updateMissing() {
   const n = data.filter((r) => !r.city).length;

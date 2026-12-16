@@ -60,6 +60,16 @@ const messages = {
     "Eventernote の ID またはプロフィールの URL を入力してください。",
     "Enter a valid Eventernote ID or profile URL.",
   ],
+  checking: [
+    "正在反向核对 {0} 年第 {1} 页…",
+    "{0}年の記録を逆順で確認中（{1}ページ目）…",
+    "Checking {0} in reverse order, page {1}…",
+  ],
+  duplicates: [
+    "原站全年显示 {0} 条，按活动编号去重后读到 {1} 场（含未来场次）。小票仅列出截至今天的记录，可能有遗漏。",
+    "年間{0}件のうち、重複を除くと今後の予定を含めて{1}件です。本日までの記録のみ表示します。一部の公演が抜けている可能性があります。",
+    "Found {1} unique events among {0} annual entries, including future dates. The receipt includes only events through today and may be incomplete.",
+  ],
   loading: [
     "正在读取 {0} 年第 {1} 页…",
     "{0}年の記録を読み込み中（{1}ページ目）…",
@@ -146,6 +156,10 @@ function tr(key, ...args) {
   );
 }
 const cities = [
+  ["所泽", "所沢", "Tokorozawa"],
+  ["立川", "立川", "Tachikawa"],
+  ["柏市", "柏市", "Kashiwa"],
+  ["船桥", "船橋", "Funabashi"],
   ["前桥", "前橋", "Maebashi"],
   ["常陆那珂", "ひたちなか", "Hitachinaka"],
   ["东京", "東京", "Tokyo"],
